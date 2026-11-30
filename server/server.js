@@ -3,26 +3,15 @@ const { startStandaloneServer } = require("@apollo/server/standalone");
 
 // Employee data
 let employees = [
-  {
-    id: "1",
-    firstName: "John",
-    lastName: "Doe",
-    email: "john@gmail.com",
-  },
-  {
-    id: "2",
-    firstName: "Jane",
-    lastName: "Smith",
-    email: "jane@gmail.com",
-  },
+  { id: "1", name: "John", email: "john@gmail.com" },
+  { id: "2", name: "Jane", email: "jane@gmail.com" },
 ];
 
-// GraphQL Schema
+// Schema
 const typeDefs = `#graphql
   type Employee {
     id: ID!
-    firstName: String!
-    lastName: String!
+    name: String!
     email: String!
   }
 
@@ -31,10 +20,8 @@ const typeDefs = `#graphql
   }
 
   type Mutation {
-    addEmployee(firstName: String!, lastName: String!, email: String!): Employee
-
-    updateEmployee(id: ID!, firstName: String!, lastName: String!, email: String!): Employee
-
+    addEmployee(name: String!, email: String!): Employee
+    updateEmployee(id: ID!, name: String!, email: String!): Employee
     deleteEmployee(id: ID!): Boolean
   }
 `;
@@ -46,59 +33,34 @@ const resolvers = {
   },
 
   Mutation: {
-    // Add employee
     addEmployee: (_, args) => {
-      const emp = {
-        id: String(Date.now()),
-        firstName: args.firstName,
-        lastName: args.lastName,
-        email: args.email,
-      };
-
+      const emp = { id: String(Date.now()), ...args };
       employees.push(emp);
       return emp;
     },
 
-    // Update employee
     updateEmployee: (_, args) => {
       const index = employees.findIndex((e) => e.id === args.id);
-
       if (index === -1) return null;
-
-      employees[index] = {
-        id: args.id,
-        firstName: args.firstName,
-        lastName: args.lastName,
-        email: args.email,
-      };
-
+      employees[index] = args;
       return employees[index];
     },
 
-    // Delete employee
     deleteEmployee: (_, args) => {
-      const oldLength = employees.length;
-
       employees = employees.filter((e) => e.id !== args.id);
-
-      return employees.length < oldLength;
+      return true;
     },
   },
 };
 
-// Create server
-const server = new ApolloServer({
-  typeDefs,
-  resolvers,
-});
+// Server
+const server = new ApolloServer({ typeDefs, resolvers });
 
-// Start server
-async function startServer() {
+async function start() {
   const { url } = await startStandaloneServer(server, {
     listen: { port: 4000 },
   });
-
   console.log("Server running at " + url);
 }
 
-startServer();
+start();

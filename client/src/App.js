@@ -1,179 +1,112 @@
-import React, { useState } from "react";
+const React = require("react");
+const { useState } = React;
+const { gql, useQuery, useMutation } = require("@apollo/client");
 
-import { gql, useQuery, useMutation } from "@apollo/client";
-
-// Get employees
-const GET_EMPLOYEES = gql`
+const GET = gql`
   query {
     employees {
       id
-      firstName
-      lastName
+      name
       email
     }
   }
 `;
 
-// Add employee
-const ADD_EMPLOYEE = gql`
-  mutation ($firstName: String!, $lastName: String!, $email: String!) {
-    addEmployee(firstName: $firstName, lastName: $lastName, email: $email) {
+const ADD = gql`
+  mutation ($name: String!, $email: String!) {
+    addEmployee(name: $name, email: $email) {
       id
-      firstName
-      lastName
-      email
     }
   }
 `;
 
-// Update employee
-const UPDATE_EMPLOYEE = gql`
-  mutation (
-    $id: ID!
-    $firstName: String!
-    $lastName: String!
-    $email: String!
-  ) {
-    updateEmployee(
-      id: $id
-      firstName: $firstName
-      lastName: $lastName
-      email: $email
-    ) {
+const UPDATE = gql`
+  mutation ($id: ID!, $name: String!, $email: String!) {
+    updateEmployee(id: $id, name: $name, email: $email) {
       id
-      firstName
-      lastName
-      email
     }
   }
 `;
 
-// Delete employee
-const DELETE_EMPLOYEE = gql`
+const DELETE = gql`
   mutation ($id: ID!) {
     deleteEmployee(id: $id)
   }
 `;
 
 function App() {
-  // Fetch employees
-  const { data, loading } = useQuery(GET_EMPLOYEES);
+  const { data, loading } = useQuery(GET);
 
-  // Mutations
-  const [addEmployee] = useMutation(ADD_EMPLOYEE, {
-    refetchQueries: [{ query: GET_EMPLOYEES }],
+  const [add] = useMutation(ADD, {
+    refetchQueries: [{ query: GET }],
   });
 
-  const [updateEmployee] = useMutation(UPDATE_EMPLOYEE, {
-    refetchQueries: [{ query: GET_EMPLOYEES }],
+  const [update] = useMutation(UPDATE, {
+    refetchQueries: [{ query: GET }],
   });
 
-  const [deleteEmployee] = useMutation(DELETE_EMPLOYEE, {
-    refetchQueries: [{ query: GET_EMPLOYEES }],
+  const [remove] = useMutation(DELETE, {
+    refetchQueries: [{ query: GET }],
   });
 
-  // Form state
-  const [form, setForm] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-  });
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [id, setId] = useState("");
 
-  const [editId, setEditId] = useState(null);
-
-  // Handle input
-  const handleChange = (e) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  // Add or Update
-  const handleSubmit = async (e) => {
+  const save = async (e) => {
     e.preventDefault();
 
-    if (editId) {
-      await updateEmployee({
-        variables: {
-          id: editId,
-          ...form,
-        },
-      });
+    if (id) {
+      await update({ variables: { id, name, email } });
     } else {
-      await addEmployee({
-        variables: form,
-      });
+      await add({ variables: { name, email } });
     }
 
-    setForm({
-      firstName: "",
-      lastName: "",
-      email: "",
-    });
-
-    setEditId(null);
+    setName("");
+    setEmail("");
+    setId("");
   };
 
-  // Edit employee
-  const handleEdit = (emp) => {
-    setForm({
-      firstName: emp.firstName,
-      lastName: emp.lastName,
-      email: emp.email,
-    });
-
-    setEditId(emp.id);
+  const edit = (emp) => {
+    setId(emp.id);
+    setName(emp.name);
+    setEmail(emp.email);
   };
 
-  // Delete employee
-  const handleDelete = (id) => {
-    deleteEmployee({
-      variables: { id },
-    });
+  const del = (id) => {
+    remove({ variables: { id } });
   };
 
-  if (loading) return <h3>Loading...</h3>;
+  if (loading) return <h2>Loading...</h2>;
 
   return (
     <div>
-      <h1>Employee Management System</h1>
+      <h1>Employee Management</h1>
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={save}>
         <input
-          name="firstName"
-          placeholder="First Name"
-          value={form.firstName}
-          onChange={handleChange}
+          placeholder="Name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
           required
         />
 
         <input
-          name="lastName"
-          placeholder="Last Name"
-          value={form.lastName}
-          onChange={handleChange}
-          required
-        />
-
-        <input
-          name="email"
           placeholder="Email"
-          value={form.email}
-          onChange={handleChange}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           required
         />
 
-        <button type="submit">{editId ? "Update" : "Add"}</button>
+        <button type="submit">{id ? "Update" : "Add"}</button>
       </form>
 
-      <h2>Employees List</h2>
+      <h2>Employee List</h2>
 
       <table border="1">
         <thead>
           <tr>
-            <th>First Name</th>
-            <th>Last Name</th>
+            <th>Name</th>
             <th>Email</th>
             <th>Action</th>
           </tr>
@@ -182,14 +115,11 @@ function App() {
         <tbody>
           {data.employees.map((emp) => (
             <tr key={emp.id}>
-              <td>{emp.firstName}</td>
-              <td>{emp.lastName}</td>
+              <td>{emp.name}</td>
               <td>{emp.email}</td>
-
               <td>
-                <button onClick={() => handleEdit(emp)}>Edit</button>
-
-                <button onClick={() => handleDelete(emp.id)}>Delete</button>
+                <button onClick={() => edit(emp)}>Edit</button>
+                <button onClick={() => del(emp.id)}>Delete</button>
               </td>
             </tr>
           ))}
