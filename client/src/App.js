@@ -1,7 +1,6 @@
-const React = require("react");
-const { useState } = React;
+import React, { useState } from "react";
 
-const { gql, useQuery, useMutation } = require("@apollo/client");
+import { gql, useQuery, useMutation } from "@apollo/client";
 
 // Get employees
 const GET_EMPLOYEES = gql`
@@ -200,4 +199,4 @@ function App() {
   );
 }
 
-module.exports = App;
+export default App;
